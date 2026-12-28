@@ -1,0 +1,93 @@
+# Rendered by create-edir-test.sh. Do not add passwords to this file.
+name: @@PROJECT@@
+
+services:
+  edirectory:
+    image: @@IMAGE@@
+    platform: linux/amd64
+    pull_policy: never
+    container_name: @@PROJECT@@
+    hostname: @@PROJECT@@
+    user: "35753:35753"
+    entrypoint: ["/bin/sh", "/start.sh"]
+    command:
+      - new
+      - -t
+      - @@TREE@@
+      - -n
+      - @@SERVER_CONTEXT@@
+      - -a
+      - @@ADMIN_NDS@@
+      - -S
+      - @@PROJECT@@
+      - -i
+      - -B
+      - "@524"
+      - -L
+      - "389"
+      - -l
+      - "636"
+      - -o
+      - "8028"
+      - -O
+      - "8030"
+      - --configure-eba-now
+      - @@EBA@@
+    stdin_open: true
+    tty: true
+    restart: on-failure:5
+    stop_grace_period: 180s
+    mem_limit: 1g
+    cpus: 2.0
+    pids_limit: 300
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    cap_drop:
+      - ALL
+    cap_add:
+      - AUDIT_WRITE
+      - CHOWN
+      - DAC_OVERRIDE
+      - SETGID
+      - SETUID
+      - NET_BIND_SERVICE
+    ports:
+      - "@@BIND@@:@@LDAP@@:389/tcp"
+      - "@@BIND@@:@@LDAPS@@:636/tcp"
+      - "@@BIND@@:@@NCP@@:524/tcp"
+      - "@@BIND@@:@@NCP@@:524/udp"
+      - "@@BIND@@:@@HTTP@@:8028/tcp"
+      - "@@BIND@@:@@HTTPS@@:8030/tcp"
+    volumes:
+      - type: bind
+        source: @@CONFIG@@
+        target: /config
+        bind:
+          create_host_path: false
+    networks:
+      - default
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/novell/eDirectory/bin/ndsmanage -a | grep -w ACTIVE"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    labels:
+      dev.edir-test.managed: "edir-test-v1"
+      dev.edir-test.instance: @@NAME@@
+      dev.edir-test.id: @@ID@@
+
+networks:
+  default:
+    driver: bridge
+    labels:
+      dev.edir-test.managed: "edir-test-v1"
+      dev.edir-test.instance: @@NAME@@
+      dev.edir-test.id: @@ID@@
